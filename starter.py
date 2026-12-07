@@ -127,25 +127,72 @@ class MinHeap:
         return self.Q[0]
 
     def push(self, item):
-        # TODO: append the item at the end of Q
-        # TODO: heapify up: while it is smaller than its parent (i - 1) // 2, swap them
-        raise NotImplementedError()
+        self.Q.append(item)
+        i = len(self.Q) - 1
+
+        # swap up one level if new item smaller than its parent (O(log size))
+        while i > 0:
+            parent = (i - 1) // 2
+            if self.Q[i] < self.Q[parent]:
+                self.Q[i], self.Q[parent] = self.Q[parent], self.Q[i]
+                i = parent
+            else:
+                break
 
     def pop(self):
         """Remove and return the smallest item."""
-        # TODO: swap the root with the last item and remove the last item
-        # TODO: heapify down from the root: swap with the smaller child (2i + 1 or 2i + 2) while that child is smaller
-        # TODO: return the removed smallest item
-        raise NotImplementedError()
+        # last item to the root, then remove the old smallest from the end (end -> O(1), start -> O(n))
+        last = len(self.Q) - 1
+        self.Q[0], self.Q[last] = self.Q[last], self.Q[0]
+        smallest = self.Q.pop()
+
+        # item at the root is probably bigger than its children, swap until both children are bigger
+        i = 0
+        n = len(self.Q)
+        while True:
+            left = 2 * i + 1
+            right = 2 * i + 2
+            smaller = i
+            if left < n and self.Q[left] < self.Q[smaller]:
+                smaller = left
+            if right < n and self.Q[right] < self.Q[smaller]:
+                smaller = right
+            if smaller == i:
+                break
+            self.Q[i], self.Q[smaller] = self.Q[smaller], self.Q[i]
+            i = smaller
+
+        return smallest
 
 
 def largest_files(folder, k):
     """The k largest files under folder as (size, full path), largest first. O(m log k)."""
     heap = MinHeap()
-    # TODO: DFS over all files under folder (keep track of the full path)
-    # TODO: if len(heap) < k: push (size, path); elif (size, path) > heap.peek(): pop, then push
-    # TODO: pop everything (smallest first) and return the list reversed
-    raise NotImplementedError()
+
+    # depth first search to make a stack of tuples: (node, its full path)
+    # not full_path() since it goes up to the root for every file
+    stack = [(folder, full_path(folder))]
+    while stack:
+        node, path = stack.pop()
+        if node.is_file:
+            item = (node.size, path) # tuples compare size -> then by path
+            if len(heap) < k:
+                heap.push(item)      # heap isn't full yet -> add
+            elif item > heap.peek():
+                heap.pop()           # bigger than the smallest of our top k:
+                heap.push(item)      # replace it
+        else:
+            for name, child in node.children.items():
+                stack.append((child, path + "/" + name))
+
+    # reverse to get largest first.
+    result = []
+    while len(heap) > 0:
+        result.append(heap.pop())
+    result.reverse()
+
+    # each m file does one pop + one push on heap of size <= k, so O(log k) each -> O(m log k) total
+    return result
 
 
 # ============================================================================
