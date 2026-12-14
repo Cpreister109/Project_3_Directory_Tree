@@ -1,42 +1,58 @@
-# Project 3 — Directory Tree: Search and Folder Sizes: Starter Kit
+# Project 3 — Directory Tree: Search and Folder Sizes
 
-Read the project handout first. This kit gives you the "environment" so you can spend your time on the algorithms.
+Builds a directory tree from a list of `(path, size)` pairs, then searches it (DFS and a hash index), keeps folder sizes up to date, and finds the k largest files with a hand-written min-heap.
+
+`starter.py` is the official version of our code. The Colab notebook has copies of the finished tasks, but if the two ever differ, go by `starter.py`.
+
+## Requirements
+Python 3.9+ and matplotlib (only needed for the experiment plot):
+```
+pip install matplotlib
+```
 
 ## Files
-| File | What it is | Edit? |
+| File | What it is |
+|---|---|
+| `starter.py` | Our code for every task. |
+| `test_tasks_1_4.py` | Our own edge-case tests for Tasks 1 and 4. |
+| `p3_env.py` | Provided environment: `Node`, `full_path`, `get_node`, input reader, generators, checkers, timing and plotting. |
+| `run_checks.py` | Provided checkers (handout example + random tests against brute force). |
+| `run_example.py` | Full report for one input file. |
+| `run_experiment.py` | Doubling experiment; writes `results/experiment.csv` and `results/experiment.png`. |
+| `data/` | `example.txt` (handout example), `random_200.txt`. |
+| `Project_3_Directory_Tree_Colab.ipynb` | Notebook version for Google Colab. |
+
+## Status
+| Task | Functions | Status |
 |---|---|---|
-| `starter.py` | **Your code.** Every function with a `TODO` is one of the required tasks. | yes |
-| `p3_env.py` | Provided environment: the `Node` class with `full_path` and `get_node`, input reader, file-system generator, `scan_folder` for a real folder, random queries and updates, checkers, timing and plotting helpers. | no |
-| `run_checks.py` | Runs the tests for all tasks (handout example + random tests against brute force). | no |
-| `run_example.py` | Full report: tree, searches, folder sizes, an update, the largest files. | no |
-| `run_experiment.py` | Experiment tables; saves `results/experiment.csv` and `results/experiment.png`. | sizes only |
-| `data/` | `example.txt` (handout example), `random_200.txt`. | add your own |
-| `Project_3_Directory_Tree_Colab.ipynb` | The same kit as one notebook for Google Colab. | yes |
+| 1. Build and print the tree | `build_tree`, `print_tree` | done |
+| 2. Find a file: DFS and hash index | `find_dfs`, `build_index`, `find_indexed` | TODO |
+| 3. Folder sizes and updates | `compute_sizes`, `add_file`, `delete_file` | TODO |
+| 4. k largest files with a min-heap | `MinHeap`, `largest_files` | done |
+| 5. Experiment | `run_experiment.py` | needs Tasks 2 and 3 |
 
 ## How to run
-Python 3.9+ and matplotlib (for the plots).
 ```
-python run_checks.py                          # tests: aim for all ✅
+python run_checks.py                          # provided checkers
+python test_tasks_1_4.py                      # our edge-case tests
 python run_example.py                         # report for data/example.txt
-python run_example.py data/random_200.txt     # another input file
-python run_experiment.py                      # experiment tables, CSV, and plot (needs about 1 GB of memory)
-```
-In Colab: upload the notebook (File → Upload notebook) and run it from the top.
-
-A real folder as input (on your own computer):
-```python
-from p3_env import *
-write_files("data/my_documents.txt", scan_folder(os.path.expanduser("~/Documents")))
+python run_example.py data/random_200.txt     # report for another input
 ```
 
-## What you write (starter.py)
-| Handout task | Functions |
-|---|---|
-| 1. Build and print the tree | `build_tree`, `print_tree` |
-| 2. Find a file: DFS and hash index | `find_dfs`, `build_index`, `find_indexed` |
-| 3. Folder sizes and updates | `compute_sizes`, `add_file`, `delete_file` |
-| 4. k largest files with a min-heap | `MinHeap` (`push`, `pop`), `largest_files` |
-| 5. Experiment | run `run_experiment.py` |
+`test_tasks_1_4.py` covers `k = 0`, `k` larger than the number of files, a file directly in `Root`, duplicate sizes, a subfolder as the start, and popping an empty heap.
 
-## Rules
-Implement the tree operations and the min-heap yourself (no `heapq`, and do not sort all files to find the largest ones). Python's `dict` is the hash table for the index. You may add helper functions and change anything in `starter.py`, but keep the function names and arguments so the checkers still work. Passing the checkers is necessary but not the whole grade.
+## Reproducing the experiment tables
+```
+python run_experiment.py
+```
+- Sizes: 62,500 to 1,000,000 files, doubling each time (`SIZES`).
+- Each size uses a generated file system with a fixed seed (`seed=n`), so the inputs are the same on every run.
+- Every number is the average time per operation over 3 runs (`RUNS`). Searches repeat the same queries 3 times. Updates change the tree, so each of the 3 runs uses its own batch of random adds and deletes.
+- The table prints to the terminal, and the results are saved to `results/experiment.csv` and `results/experiment.png`.
+- The largest size needs about 1 GB of memory.
+- `KIT_QUICK=1 python run_experiment.py` runs a small version as a quick check.
+
+In Colab: upload the notebook (File -> Upload notebook) and run it from the top.
+
+## Rules followed
+No `heapq`, and no sorting all files to find the largest ones. The tree operations and the min-heap are our own code. Python's `dict` is the hash table for the index.

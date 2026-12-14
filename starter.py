@@ -53,7 +53,7 @@ def print_tree(node, depth=0):
         for child_name in sorted(node.children):
             print_tree(node.children[child_name], depth + 1)
 
-    # Running time: every node is printed once, so it'sO(n)
+    # Running time: every node is printed once, so it's O(n)
 
 
 # ============================================================================
@@ -141,6 +141,8 @@ class MinHeap:
 
     def pop(self):
         """Remove and return the smallest item."""
+        if not self.Q:
+            raise IndexError("pop from an empty heap")
         # last item to the root, then remove the old smallest from the end (end -> O(1), start -> O(n))
         last = len(self.Q) - 1
         self.Q[0], self.Q[last] = self.Q[last], self.Q[0]
@@ -167,6 +169,8 @@ class MinHeap:
 
 def largest_files(folder, k):
     """The k largest files under folder as (size, full path), largest first. O(m log k)."""
+    if k <= 0:
+        return []
     heap = MinHeap()
 
     # depth first search to make a stack of tuples: (node, its full path)

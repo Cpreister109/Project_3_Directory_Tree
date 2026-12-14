@@ -6,9 +6,10 @@ SIZES = [62500, 125000, 250000, 500000, 1000000]
 DFS_QUERIES, INDEX_QUERIES, RECOMPUTE_UPDATES, ANCESTOR_UPDATES = 10, 1000, 5, 1000
 if QUICK:
     SIZES, DFS_QUERIES, RECOMPUTE_UPDATES, ANCESTOR_UPDATES = [4000, 8000], 5, 3, 100
+RUNS = 3
 
 
-def per_op(fn, items, repeat=3):
+def per_op(fn, items, repeat=RUNS):
     """Average seconds per item over `repeat` runs of fn on every item."""
     total = 0.0
     for _ in range(repeat):
@@ -28,9 +29,10 @@ def experiment():
         index = build_index(root)
         compute_sizes(root)
         queries = random_queries(files, INDEX_QUERIES, seed=n)
-        res = {"DFS search": per_op(lambda q: find_dfs(root, q), queries[:DFS_QUERIES], repeat=1),
+        res = {"DFS search": per_op(lambda q: find_dfs(root, q), queries[:DFS_QUERIES]),
                "index search": per_op(lambda q: find_indexed(index, q), queries)}
-        ops = random_updates(files, 2 * (RECOMPUTE_UPDATES + ANCESTOR_UPDATES), seed=n)
+        a, b = 2 * RECOMPUTE_UPDATES, 2 * ANCESTOR_UPDATES
+        ops = random_updates(files, RUNS * (a + b), seed=n)
 
         def do(op):
             if op[0] == "add":
@@ -42,9 +44,10 @@ def experiment():
             do(op)
             compute_sizes(root)
 
-        a, b = 2 * RECOMPUTE_UPDATES, 2 * RECOMPUTE_UPDATES + 2 * ANCESTOR_UPDATES
-        res["recompute all"] = per_op(do_and_recompute, ops[:a], repeat=1)
-        res["ancestors only"] = per_op(do, ops[a:b], repeat=1)
+        # updates change the tree, so each run gets its own batch of ops instead of repeating one
+        batches = [ops[r * (a + b):(r + 1) * (a + b)] for r in range(RUNS)]
+        res["recompute all"] = sum(per_op(do_and_recompute, batch[:a], repeat=1) for batch in batches) / RUNS
+        res["ancestors only"] = sum(per_op(do, batch[a:], repeat=1) for batch in batches) / RUNS
         cells = []
         for name, t in res.items():
             ratio = f"x{t / prev[name]:.1f}" if name in prev else ""
