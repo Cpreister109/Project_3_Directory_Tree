@@ -62,24 +62,48 @@ def print_tree(node, depth=0):
 
 def find_dfs(root, name):
     """All full paths of files called `name`, found by DFS; sorted."""
-    # TODO: DFS over the whole tree (recursive or with a stack)
-    # TODO: collect full_path(x) for every file x with x.name == name
-    # TODO: return the sorted list
-    raise NotImplementedError()
+    found = []
+
+    # DFS with our own stack (no recursion, so a deep tree can't hit Python's recursion limit)
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.is_file:
+            if node.name == name:
+                found.append(full_path(node))   # O(d) but only for r files that match
+        else:
+            stack.extend(node.children.values())
+
+    # Running time: every node is pushed and popped once -> O(n) per query, plus O(r * d) for the r matching paths and O(r log r) to sort them
+    return sorted(found)
 
 
 def build_index(root):
     """Hash table: file name -> set of full paths. Built with one DFS."""
     index = {}
-    # TODO: DFS over the tree; for every file x add full_path(x) to the set index[x.name] (create the set the first time)
-    raise NotImplementedError()
+
+    # same DFS but each stack entry caries node path
+    stack = [(root, root.name)]
+    while stack:
+        node, path = stack.pop()
+        if node.is_file:
+            if node.name not in index:
+                index[node.name] = set()   
+            index[node.name].add(path)
+        else:
+            for child_name, child in node.children.items():
+                stack.append((child, path + "/" + child_name))
+
+    # Running time: one DFS, O(1) expected per dict/set insert -> O(n) to build, done once
     return index
 
 
 def find_indexed(index, name):
     """All full paths of files called `name`, from the index; sorted."""
-    # TODO: look up the name in the index (an unknown name gives []) and return the sorted list of paths
-    raise NotImplementedError()
+    if name not in index:
+        return []                   
+    # Running time: one hash lookup, O(1) expected, plus O(r log r) to sort the r paths found
+    return sorted(index[name])
 
 
 # ============================================================================
