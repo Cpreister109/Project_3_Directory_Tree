@@ -62,24 +62,48 @@ def print_tree(node, depth=0):
 
 def find_dfs(root, name):
     """All full paths of files called `name`, found by DFS; sorted."""
-    # TODO: DFS over the whole tree (recursive or with a stack)
-    # TODO: collect full_path(x) for every file x with x.name == name
-    # TODO: return the sorted list
-    raise NotImplementedError()
+    found = []
+
+    # DFS with our own stack (no recursion, so a deep tree can't hit Python's recursion limit)
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node.is_file:
+            if node.name == name:
+                found.append(full_path(node))   # O(d) but only for r files that match
+        else:
+            stack.extend(node.children.values())
+
+    # Running time: every node is pushed and popped once -> O(n) per query, plus O(r * d) for the r matching paths and O(r log r) to sort them
+    return sorted(found)
 
 
 def build_index(root):
     """Hash table: file name -> set of full paths. Built with one DFS."""
     index = {}
-    # TODO: DFS over the tree; for every file x add full_path(x) to the set index[x.name] (create the set the first time)
-    raise NotImplementedError()
+
+    # same DFS but each stack entry caries node path
+    stack = [(root, root.name)]
+    while stack:
+        node, path = stack.pop()
+        if node.is_file:
+            if node.name not in index:
+                index[node.name] = set()   
+            index[node.name].add(path)
+        else:
+            for child_name, child in node.children.items():
+                stack.append((child, path + "/" + child_name))
+
+    # Running time: one DFS, O(1) expected per dict/set insert -> O(n) to build, done once
     return index
 
 
 def find_indexed(index, name):
     """All full paths of files called `name`, from the index; sorted."""
-    # TODO: look up the name in the index (an unknown name gives []) and return the sorted list of paths
-    raise NotImplementedError()
+    if name not in index:
+        return []                   
+    # Running time: one hash lookup, O(1) expected, plus O(r log r) to sort the r paths found
+    return sorted(index[name])
 
 
 # ============================================================================
@@ -88,25 +112,75 @@ def find_indexed(index, name):
 
 def compute_sizes(node):
     """Set every folder's size to the total size inside it; return node's size. O(n)."""
-    # TODO: a file just returns its size
-    # TODO: a folder: size = sum of compute_sizes(child) over its children; store it in node.size and return it
-    raise NotImplementedError()
+    if node.is_file:
+        return node.size            
+
+    # size(folder) = sum of size(child) over its children (an empty folder is 0)
+    total = 0
+    for child in node.children.values():
+        total += compute_sizes(child)
+    node.size = total
+
+    # Running time: T(x) = 1 + sum of T(child)
+    return total
 
 
 def add_file(root, index, path, size):
     """Add a new file; update only its ancestors and the index."""
-    # TODO: walk down the path from the root, creating missing folders (size 0)
-    # TODO: create the file node and add path to the set index[name]
-    # TODO: walk up the parent pointers from the file's folder to the root, adding size to every folder
-    raise NotImplementedError()
+    parts = path.split("/")
+    if len(parts) < 2 or parts[0] != root.name:
+        raise ValueError(f"{path} is not a file path under {root.name}")
+    folder_names = parts[1:-1]      
+    file_name = parts[-1]
+
+    # walk down from the root+ creating missing folders 
+    folder = root
+    for name in folder_names:
+        child = folder.children.get(name)
+        if child is None:
+            child = Node(name, parent=folder)
+            folder.children[name] = child
+        elif child.is_file:
+            raise ValueError(f"cannot add {path}: {full_path(child)} is a file, not a folder")
+        folder = child
+
+    # take out old ones so size isnt counted twice
+    old = folder.children.get(file_name)
+    if old is not None:
+        if not old.is_file:
+            raise ValueError(f"cannot add {path}: it is a folder")
+        delete_file(root, index, path)
+
+    folder.children[file_name] = Node(file_name, parent=folder, is_file=True, size=size)
+    if file_name not in index:
+        index[file_name] = set()
+    index[file_name].add(path)
+
+    # only the folders on the path to the root contain the new file, so only they change
+    while folder is not None:
+        folder.size += size
+        folder = folder.parent
 
 
 def delete_file(root, index, path):
     """Delete a file; update only its ancestors and the index."""
-    # TODO: find the file with get_node
-    # TODO: remove it from its folder's children and its path from the index (delete the entry when the set becomes empty)
-    # TODO: walk up from its folder to the root, subtracting its size
-    raise NotImplementedError()
+    node = get_node(root, path)     
+    if node is None or not node.is_file:
+        raise FileNotFoundError(f"no file at {path}")
+
+    folder = node.parent
+    del folder.children[node.name]
+
+    # remove this one pathso drop name
+    paths = index[node.name]
+    paths.discard(path)
+    if not paths:
+        del index[node.name]
+
+    # walk up and subtract the size
+    while folder is not None:
+        folder.size -= node.size
+        folder = folder.parent
 
 
 # ============================================================================
